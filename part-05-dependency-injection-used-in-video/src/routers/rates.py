@@ -1,11 +1,13 @@
 """/rates — Part 03's CRUD and live rate, now THIN: read the request, call a service, return."""
 
-import httpx
-from fastapi import APIRouter, HTTPException, status
+import asyncio
 
-from ..core.config import Settings
-from ..core.deps import PageParams
-from ..schemas.rates import Currency, RateIn
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+
+from ..core.config import Settings, get_settings
+from ..core.deps import HttpClientDep, PageParams, ProviderDep, require_api_key
+from ..schemas.rates import Currency, RateIn, RatePage, RatePublic
 from ..services import rates as rate_service
 from ..services.rate_provider import RateProviderError, fetch_inr_rates
 
@@ -23,23 +25,12 @@ async def live_rates() -> dict[str, float]:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
 
 
-import asyncio
-
-from fastapi import BackgroundTasks, Depends
-
-from ..core.config import get_settings
-from ..core.deps import HttpClientDep, ProviderDep, require_api_key
-from ..schemas.rates import RatePage, RatePublic
-
-
 async def log_hit(count: int):
     await asyncio.sleep(2)  # stand-in for a slow logging service
     print(f"  📝 served {count} rates — logged AFTER the reply")
 
 
-@router.get(
-    "/live-full", response_model=RatePage, dependencies=[Depends(require_api_key)]
-)
+@router.get("/live-full", response_model=RatePage, dependencies=[Depends(require_api_key)])
 async def live_full(page: PageParams, provider: ProviderDep, bg: BackgroundTasks):
     try:
         rates = await provider.inr_rates()
