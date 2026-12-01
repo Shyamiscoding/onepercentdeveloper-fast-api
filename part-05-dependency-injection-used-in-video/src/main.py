@@ -41,7 +41,33 @@ async def lifespan(app: FastAPI):
     await app.state.http.aclose()
 
 
-app = FastAPI(title=settings.app_name, dependencies=[Depends(log_request)], lifespan=lifespan)
+# Swagger groups endpoints by tag — this controls the ORDER and the description of each group
+openapi_tags = [
+    {
+        "name": "CRUD operations",
+        "description": "Create / read / update / delete over the in-memory rate table — no network, no dependencies.",
+    },
+    {
+        "name": "Third-party integration",
+        "description": "Talks to the external rate provider the naive way: builds Settings + an HTTP client by hand on every call.",
+    },
+    {
+        "name": "Dependency injection",
+        "description": "Same work, but the route receives what it needs via `Depends(...)` — the shared HTTP client, settings, pagination, and the API-key guard.",
+    },
+    {
+        "name": "Currency conversion",
+        "description": "The core feature — convert an INR amount into any supported currency.",
+    },
+    {"name": "health", "description": "Liveness / uptime."},
+]
+
+app = FastAPI(
+    title=settings.app_name,
+    dependencies=[Depends(log_request)],
+    lifespan=lifespan,
+    openapi_tags=openapi_tags,
+)
 
 
 @app.middleware("http")

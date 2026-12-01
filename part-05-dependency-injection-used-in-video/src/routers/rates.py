@@ -9,11 +9,16 @@ from ..schemas.rates import Currency, RateIn, RatePage, RatePublic
 from ..services import rates as rate_service
 from ..services.rate_provider import RateProviderError, fetch_inr_rates
 
-# prefix + tags apply to EVERY route below — no more repeating "/rates"
-router = APIRouter(prefix="/rates", tags=["rates app"])
+# prefix applies to EVERY route below — tags are set per route so Swagger groups them
+router = APIRouter(prefix="/rates")
 
 
-@router.get("/live-full", response_model=RatePage, dependencies=[Depends(require_api_key)])
+@router.get(
+    "/live-full",
+    response_model=RatePage,
+    dependencies=[Depends(require_api_key)],
+    tags=["Dependency injection"],
+)
 async def live_full(page: PageParams, provider: ProviderDep, bg: BackgroundTasks):
     try:
         rates = await provider.inr_rates()
@@ -25,7 +30,7 @@ async def live_full(page: PageParams, provider: ProviderDep, bg: BackgroundTasks
     return RatePage(items=rows, total=len(rates), **page)
 
 
-@router.get("/search")
+@router.get("/search", tags=["Dependency injection"])
 async def search(
     page: PageParams,
     client: HttpClientDep,
@@ -39,13 +44,14 @@ async def search(
     return rate_service.paginate(hits, page["limit"], page["offset"])
 
 
-@router.get("")  # GET /rates — was @app.get("/rates")
+@router.get("", tags=["CRUD operations"])  # GET /rates — was @app.get("/rates")
 def list_rates(bg: BackgroundTasks):
     bg.add_task(rate_service.log_hit, len(rate_service.all_rates()))
     return rate_service.all_rates()
 
 
-@router.get("/live")  # before /{code}, or "live" would match {code}
+# /live must come before /{code}, or "live" would match the {code} param
+@router.get("/live", tags=["Third-party integration"])
 async def live_rate(to: Currency = Currency.usd):
     settings = Settings()  # ← same hidden setup as every route below
     # still exactly like Part 03: a NEW client for every call. Stages 2, 3 and 5 fix that.
@@ -57,7 +63,7 @@ async def live_rate(to: Currency = Currency.usd):
     return {"to": to.value, "inr_per_unit": round(rates[to.value], 2), "source": "live"}
 
 
-@router.get("/{code}")
+@router.get("/{code}", tags=["CRUD operations"])
 def get_rate(code: str):
     rate = rate_service.get_rate(code)
     if rate is None:
@@ -65,13 +71,13 @@ def get_rate(code: str):
     return {"code": code.upper(), "inr_per_unit": rate}
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, tags=["CRUD operations"])
 def create_rate(rate: RateIn):
     rate_service.set_rate(rate.code, rate.inr_per_unit)
     return rate
 
 
-@router.put("/{code}")
+@router.put("/{code}", tags=["CRUD operations"])
 def update_rate(code: str, rate: RateIn):
     if rate_service.get_rate(code) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
@@ -79,7 +85,7 @@ def update_rate(code: str, rate: RateIn):
     return rate
 
 
-@router.delete("/{code}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{code}", status_code=status.HTTP_204_NO_CONTENT, tags=["CRUD operations"])
 def delete_rate(code: str):
     if not rate_service.delete_rate(code):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")

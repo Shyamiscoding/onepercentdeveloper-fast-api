@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from ..schemas.rates import ConversionRequest, ConversionResult, Currency
 from ..services import rates as rate_service
 
-router = APIRouter(prefix="/convert", tags=["convert"])
+router = APIRouter(prefix="/convert", tags=["Currency conversion"])
 
 
 @router.get("")  # Part 03's GET /convert?amount=&to=
