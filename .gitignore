@@ -15,4 +15,7 @@ __pycache__/
 .coverage
 htmlcov/
 
+# assets
+assets/
+
 .DS_Store

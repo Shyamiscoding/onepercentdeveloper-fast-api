@@ -18,11 +18,13 @@ Run (from part-04-structure-and-di/):
     uv run uvicorn src.main:app --reload      # → http://127.0.0.1:8000/docs
 """
 
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
 from .core.deps import log_request
@@ -39,24 +41,14 @@ async def lifespan(app: FastAPI):
     await app.state.http.aclose()
 
 
-app = FastAPI(
-    title=settings.app_name, dependencies=[Depends(log_request)], lifespan=lifespan
-)
-
-
-import time
-
-from fastapi import Request
-from fastapi.middleware.cors import CORSMiddleware
+app = FastAPI(title=settings.app_name, dependencies=[Depends(log_request)], lifespan=lifespan)
 
 
 @app.middleware("http")
 async def add_timing(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)  # ── the route runs here
-    response.headers["shyam-process-time-ms"] = (
-        f"{(time.perf_counter() - start) * 1000:.1f}"
-    )
+    response.headers["shyam-process-time-ms"] = f"{(time.perf_counter() - start) * 1000:.1f}"
     return response
 
 
@@ -66,9 +58,7 @@ app.add_middleware(
     allow_origins=["http://localhost:3001"],  # exact origin: scheme + host + port
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=[
-        "shyam-process-time-ms"
-    ],  # custom headers are hidden from JS unless exposed
+    expose_headers=["shyam-process-time-ms"],  # custom headers are hidden from JS unless exposed
 )
 
 app.include_router(rates.router)  # mount each mini-app
