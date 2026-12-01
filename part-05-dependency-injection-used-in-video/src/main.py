@@ -27,12 +27,15 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
+from .core.db import init_db
 from .core.deps import log_request
 from .routers import convert, health, rates
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print("STARTUP: creating tables + seeding the database")
+    init_db()
     print("STARTUP: opening ONE http client for the whole app")
     app.state.http = httpx.AsyncClient(timeout=10)
     app.state.started_at = datetime.now(UTC)  # for the /uptime proof

@@ -6,45 +6,47 @@ so you can call and test it from anywhere (a script, a test, a CLI).
 """
 
 import asyncio
-import json
 from decimal import Decimal
-from pathlib import Path
 
-# the rate table now lives in data.json (sibling of src/) — load it once on startup
-DATA_FILE = Path(__file__).resolve().parents[2] / "data.json"
-RATES_TO_INR: dict[str, float] = json.loads(DATA_FILE.read_text())
+from sqlmodel import Session, select
 
-
-def _save() -> None:
-    """Persist the current table back to data.json so edits survive a restart."""
-    DATA_FILE.write_text(json.dumps(RATES_TO_INR, indent=4, sort_keys=True) + "\n")
+from ..models import Rate
 
 
-def all_rates() -> dict[str, float]:
-    return dict(RATES_TO_INR)
+def all_rates(session: Session) -> dict[str, float]:
+    rows = session.exec(select(Rate)).all()
+    return {r.code: r.inr_per_unit for r in rows}
 
 
-def get_rate(code: str) -> float | None:
-    return RATES_TO_INR.get(code.upper())
+def get_rate(session: Session, code: str) -> float | None:
+    row = session.get(Rate, code.upper())
+    return row.inr_per_unit if row else None
 
 
-def set_rate(code: str, inr_per_unit: float) -> None:
-    RATES_TO_INR[code.upper()] = inr_per_unit
-    _save()
+def set_rate(session: Session, code: str, inr_per_unit: float) -> None:
+    row = session.get(Rate, code.upper())
+    if row is None:
+        row = Rate(code=code.upper(), inr_per_unit=inr_per_unit)  # insert
+    else:
+        row.inr_per_unit = inr_per_unit  # update
+    session.add(row)
+    session.commit()
 
 
-def delete_rate(code: str) -> bool:
-    existed = RATES_TO_INR.pop(code.upper(), None) is not None
-    if existed:
-        _save()
-    return existed
+def delete_rate(session: Session, code: str) -> bool:
+    row = session.get(Rate, code.upper())
+    if row is None:
+        return False
+    session.delete(row)
+    session.commit()
+    return True
 
 
-def convert(amount_inr: float, to: str) -> Decimal:
-    rate = RATES_TO_INR.get(to)
-    if rate is None:
+def convert(session: Session, amount_inr: float, to: str) -> Decimal:
+    row = session.get(Rate, to.upper())
+    if row is None:
         raise KeyError(to)
-    return (Decimal(str(amount_inr)) / Decimal(str(rate))).quantize(Decimal("0.01"))
+    return (Decimal(str(amount_inr)) / Decimal(str(row.inr_per_unit))).quantize(Decimal("0.01"))
 
 
 async def log_hit(count: int):

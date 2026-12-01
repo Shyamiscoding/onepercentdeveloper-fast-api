@@ -4,7 +4,7 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
 from ..core.config import Settings, get_settings
-from ..core.deps import HttpClientDep, PageParams, ProviderDep, require_api_key
+from ..core.deps import HttpClientDep, PageParams, ProviderDep, SessionDep, require_api_key
 from ..schemas.rates import Currency, RateIn, RatePage, RatePublic
 from ..services import rates as rate_service
 from ..services.rate_provider import RateProviderError, fetch_inr_rates
@@ -44,12 +44,6 @@ async def search(
     return rate_service.paginate(hits, page["limit"], page["offset"])
 
 
-@router.get("", tags=["CRUD operations"])  # GET /rates — was @app.get("/rates")
-def list_rates(bg: BackgroundTasks):
-    bg.add_task(rate_service.log_hit, len(rate_service.all_rates()))
-    return rate_service.all_rates()
-
-
 # /live must come before /{code}, or "live" would match the {code} param
 @router.get("/live", tags=["Third-party integration"])
 async def live_rate(to: Currency = Currency.usd):
@@ -63,29 +57,36 @@ async def live_rate(to: Currency = Currency.usd):
     return {"to": to.value, "inr_per_unit": round(rates[to.value], 2), "source": "live"}
 
 
+@router.get("", tags=["CRUD operations"])  # GET /rates
+def list_rates(session: SessionDep, bg: BackgroundTasks):
+    rates = rate_service.all_rates(session)
+    bg.add_task(rate_service.log_hit, len(rates))
+    return rates
+
+
 @router.get("/{code}", tags=["CRUD operations"])
-def get_rate(code: str):
-    rate = rate_service.get_rate(code)
+def get_rate(session: SessionDep, code: str):
+    rate = rate_service.get_rate(session, code)
     if rate is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
     return {"code": code.upper(), "inr_per_unit": rate}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["CRUD operations"])
-def create_rate(rate: RateIn):
-    rate_service.set_rate(rate.code, rate.inr_per_unit)
+def create_rate(session: SessionDep, rate: RateIn):
+    rate_service.set_rate(session, rate.code, rate.inr_per_unit)
     return rate
 
 
 @router.put("/{code}", tags=["CRUD operations"])
-def update_rate(code: str, rate: RateIn):
-    if rate_service.get_rate(code) is None:
+def update_rate(session: SessionDep, code: str, rate: RateIn):
+    if rate_service.get_rate(session, code) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
-    rate_service.set_rate(code, rate.inr_per_unit)
+    rate_service.set_rate(session, code, rate.inr_per_unit)
     return rate
 
 
 @router.delete("/{code}", status_code=status.HTTP_204_NO_CONTENT, tags=["CRUD operations"])
-def delete_rate(code: str):
-    if not rate_service.delete_rate(code):
+def delete_rate(session: SessionDep, code: str):
+    if not rate_service.delete_rate(session, code):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
