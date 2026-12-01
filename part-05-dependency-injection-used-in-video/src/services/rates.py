@@ -8,13 +8,14 @@ so you can call and test it from anywhere (a script, a test, a CLI).
 import asyncio
 from decimal import Decimal
 
-from sqlmodel import Session, select
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..models import Rate
 
 
 def all_rates(session: Session) -> dict[str, float]:
-    rows = session.exec(select(Rate)).all()
+    rows = session.scalars(select(Rate)).all()
     return {r.code: r.inr_per_unit for r in rows}
 
 

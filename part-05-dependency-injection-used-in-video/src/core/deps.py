@@ -2,7 +2,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, Header, HTTPException, Query, Request, status
-from sqlmodel import Session
+from sqlalchemy.orm import Session
 
 from ..services.rate_provider import RateProvider
 from .config import Settings, get_settings
