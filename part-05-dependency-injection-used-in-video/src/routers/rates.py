@@ -1,7 +1,5 @@
 """/rates — Part 03's CRUD and live rate, now THIN: read the request, call a service, return."""
 
-import asyncio
-
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
@@ -15,21 +13,6 @@ from ..services.rate_provider import RateProviderError, fetch_inr_rates
 router = APIRouter(prefix="/rates", tags=["rates app"])
 
 
-async def live_rates() -> dict[str, float]:
-    """The live list — a fresh Settings + client, fetched by hand on every call."""
-    settings = Settings()  # ← same hidden setup, repeated on every call
-    async with httpx.AsyncClient() as client:
-        try:
-            return await fetch_inr_rates(client, settings)
-        except RateProviderError as exc:
-            raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
-
-
-async def log_hit(count: int):
-    await asyncio.sleep(2)  # stand-in for a slow logging service
-    print(f"  📝 served {count} rates — logged AFTER the reply")
-
-
 @router.get("/live-full", response_model=RatePage, dependencies=[Depends(require_api_key)])
 async def live_full(page: PageParams, provider: ProviderDep, bg: BackgroundTasks):
     try:
@@ -38,18 +21,8 @@ async def live_full(page: PageParams, provider: ProviderDep, bg: BackgroundTasks
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
     window = list(rates.items())[page["offset"] : page["offset"] + page["limit"]]
     rows = [RatePublic(code=c, inr_per_unit=r) for c, r in window]
-    bg.add_task(log_hit, len(rates))
+    bg.add_task(rate_service.log_hit, len(rates))
     return RatePage(items=rows, total=len(rates), **page)
-
-
-def paginate(items: list, limit: int, offset: int) -> dict:
-    """First instinct: pull the repeated SLICING into one plain function."""
-    return {
-        "items": dict(items[offset : offset + limit]),
-        "limit": limit,
-        "offset": offset,
-        "total": len(items),
-    }
 
 
 @router.get("/search")
@@ -63,12 +36,12 @@ async def search(
     except RateProviderError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
     hits = [(c, r) for c, r in rates.items() if r >= min_rate]
-    return paginate(hits, page["limit"], page["offset"])
+    return rate_service.paginate(hits, page["limit"], page["offset"])
 
 
 @router.get("")  # GET /rates — was @app.get("/rates")
 def list_rates(bg: BackgroundTasks):
-    bg.add_task(log_hit, len(rate_service.all_rates()))
+    bg.add_task(rate_service.log_hit, len(rate_service.all_rates()))
     return rate_service.all_rates()
 
 

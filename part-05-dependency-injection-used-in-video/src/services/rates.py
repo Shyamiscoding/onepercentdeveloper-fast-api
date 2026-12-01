@@ -5,6 +5,7 @@ No FastAPI imports here on purpose: a service doesn't know it's behind HTTP,
 so you can call and test it from anywhere (a script, a test, a CLI).
 """
 
+import asyncio
 from decimal import Decimal
 
 RATES_TO_INR: dict[str, float] = {
@@ -73,3 +74,18 @@ def convert(amount_inr: float, to: str) -> Decimal:
     if rate is None:
         raise KeyError(to)
     return (Decimal(str(amount_inr)) / Decimal(str(rate))).quantize(Decimal("0.01"))
+
+
+async def log_hit(count: int):
+    await asyncio.sleep(2)  # stand-in for a slow logging service
+    print(f"  📝 served {count} rates — logged AFTER the reply")
+
+
+def paginate(items: list, limit: int, offset: int) -> dict:
+    """Pull the repeated SLICING into one plain function."""
+    return {
+        "items": dict(items[offset : offset + limit]),
+        "limit": limit,
+        "offset": offset,
+        "total": len(items),
+    }
