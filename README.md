@@ -32,7 +32,13 @@ next to it.
 | ![FastAPI in Kannada — Part 2](https://img.youtube.com/vi/_tDTmhkQ9vg/mqdefault.jpg) | **Part 02 — why FastAPI & the core loop** The `/rates` CRUD, then harden path, query, body, output, and errors. (10 stages + `main.py`) Folder: [`part-02-why-fastapi-and-the-core-loop/`](part-02-why-fastapi-and-the-core-loop/) |
 | ![FastAPI in Kannada — Part 3](https://img.youtube.com/vi/bL1goe5BdpQ/mqdefault.jpg) | **Part 03 — open the hood** Type hints, Pydantic v2, settings from `.env`, and async vs sync. (8 stages + `main.py`) Folder: [`part-03-open-the-hood/`](part-03-open-the-hood/)                                                    |
 | ![FastAPI in Kannada — Part 4](https://img.youtube.com/vi/8e6OD2xTYZ4/mqdefault.jpg) | **Part 04 — project structure** One file → a real layout: APIRouter, thin routes, fat services. (1 stage + `src/`) Folder: [`part-04-structure-and-di/`](part-04-structure-and-di/)                                                |
-| ![FastAPI in Kannada — Part 5](https://img.youtube.com/vi/7EJHfoNVcjE/mqdefault.jpg) | **Part 05 — dependency injection** Depends, yield dependencies, guards, lifespan, middleware & CORS, background tasks. (6 stages + `src/`) Folder: [`part-05-dependency-injection/`](part-05-dependency-injection/)                |
+| ![FastAPI in Kannada — Part 5](https://img.youtube.com/vi/7EJHfoNVcjE/mqdefault.jpg) | **Part 05 — dependency injection** Depends, yield dependencies, guards, lifespan, middleware & CORS, background tasks. Code from the video: [`part-05-06-di-and-database-used-in-video/`](part-05-06-di-and-database-used-in-video/) · Stage-by-stage reference: [`part-05-dependency-injection-stage-reference/`](part-05-dependency-injection-stage-reference/) |
+| Coming soon | **Part 06 — give it a memory** The rates move into a real database: SQLAlchemy + SQLite through a DI session. Code from the video: [`part-05-06-di-and-database-used-in-video/`](part-05-06-di-and-database-used-in-video/) (Part 06 continued in the same folder) |
+
+> **Part 05 and Part 06 share one folder.** Part 06 was built on top of the Part 05
+> code, in the same folder, so `part-05-06-di-and-database-used-in-video/` holds the
+> code exactly as typed in both videos. `part-05-dependency-injection-stage-reference/` is only a
+> reference: Part 05 split into small stages, one idea at a time, for revision.
 
 > New parts are added here as each video goes live. When one appears, run `uv sync`
 > again (see below) to pick up any new packages.
@@ -117,8 +123,8 @@ fastapi-code/
 ├─ part-02-why-fastapi-and-the-core-loop/
 ├─ part-03-open-the-hood/
 ├─ part-04-structure-and-di/
-├─ part-05-dependency-injection/
-└─ part-05-dependency-injection-used-in-video/   ← the exact copy shown in the Part 5 video
+├─ part-05-06-di-and-database-used-in-video/        ← the code from the Part 5 and Part 6 videos (follow this one)
+└─ part-05-dependency-injection-stage-reference/    ← reference only: Part 5 as small stages
 ```
 
 Each part has its own `README.md` and follows the same shape:
