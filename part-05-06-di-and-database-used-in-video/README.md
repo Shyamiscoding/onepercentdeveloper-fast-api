@@ -1,25 +1,38 @@
-# Part 05 — the exact copy used in the video
+# Part 05 + Part 06 — the exact copy used in the videos
 
 This folder is the **live-coding copy as it appeared on screen** during the
-Part 05 video. It's kept here on purpose so you can follow along line by line and
-see exactly what was typed while recording.
+Part 05 and Part 06 videos. Part 06 continued in this same folder, so it holds
+the code at the end of Part 06. It's kept here on purpose so you can follow along
+line by line and see exactly what was typed while recording.
 
-> For the clean, final, stage-by-stage version of Part 05, use
-> [`../part-05-dependency-injection/`](../part-05-dependency-injection/). This
-> folder is the "as recorded" copy, not the polished one — a few names differ
+Want the code as it was at the end of a video? Check the git history:
+
+| Video | Ends at commit |
+|---|---|
+| Part 05 — dependency injection | `1752f2e` Group Swagger endpoints by tag |
+| Part 06 — give it a memory (database) | `c92fd51` data.json → `4eab3b8` SQLModel + SQLite → `94ac1cf` plain SQLAlchemy |
+
+Part 06 added `data.json`, `src/models.py` (the `Rate` table), `src/core/db.py`
+(engine, session, create + seed), a `SessionDep` in `core/deps.py`, and DB queries
+in `services/rates.py`.
+
+> **This is the folder to follow.** Part 07 starts by copying it.
+> [`../part-05-dependency-injection-stage-reference/`](../part-05-dependency-injection-stage-reference/) is only a
+> reference: Part 05 split into small stages for revision. A few names differ
 > (see [What differs from the polished version](#what-differs-from-the-polished-version) below).
 
 ## What's in here
 
 ```text
-part-05-dependency-injection-used-in-video/
+part-05-06-di-and-database-used-in-video/
 ├─ src/              the app as built on camera (one finished package)
 │  ├─ main.py           lifespan + a global log dependency + timing middleware + CORS
 │  ├─ core/             config.py (Settings) · deps.py (log_request, the HTTP client)
 │  ├─ routers/          rates.py · convert.py · health.py — thin
 │  ├─ schemas/          Pydantic shapes
 │  └─ services/         rates.py · rate_provider.py — the real work
-└─ cors-demo.html    the browser page used in the CORS part of the video
+├─ cors-demo.html    the browser page used in the CORS part of the video
+└─ data.json         the starting rates, seeded into the database (Part 06)
 ```
 
 The app is the same currency converter, wired with the Part 05 ideas:
@@ -33,7 +46,7 @@ The app is the same currency converter, wired with the Part 05 ideas:
 ## Setup (packages are already installed by `uv sync` in `fastapi-code/`)
 
 ```bash
-cd part-05-dependency-injection-used-in-video
+cd part-05-06-di-and-database-used-in-video
 cp ../part-04-structure-and-di/.env .env   # reuse an earlier .env — it has your real key
 # or:  cp .env.example .env                # then paste your key into RATE_API_KEY
 ```
@@ -55,7 +68,7 @@ CORS only lets the page read the response when it's served from the **allowed
 origin** (`http://localhost:3001`). With the API running, in a second terminal:
 
 ```bash
-cd part-05-dependency-injection-used-in-video
+cd part-05-06-di-and-database-used-in-video
 python -m http.server 3001                 # serve this folder on the allowed origin
 ```
 
@@ -75,4 +88,4 @@ Because this is the on-screen copy, not the cleaned-up one:
 
 Everything behaves the same — these are just the names as they were typed in the
 video. For the tidy, organised version, see
-[`../part-05-dependency-injection/`](../part-05-dependency-injection/).
+[`../part-05-dependency-injection-stage-reference/`](../part-05-dependency-injection-stage-reference/).
