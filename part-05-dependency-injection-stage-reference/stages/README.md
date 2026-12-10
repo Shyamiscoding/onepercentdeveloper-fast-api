@@ -55,7 +55,7 @@ And the rule that decides how a function gets what it needs:
 ## Setup (packages are already installed by `uv sync` in `fastapi-code/`)
 
 ```bash
-cd part-05-dependency-injection
+cd part-05-dependency-injection-stage-reference
 cp ../part-04-structure-and-di/.env .env   # easiest: reuse Part 04's .env, it has your real key
 # or:  cp .env.example .env                # then paste your key into RATE_API_KEY
 ```
@@ -67,7 +67,7 @@ startup). With the placeholder key the app still starts; live routes answer
 
 ## The stages (in notes order)
 
-Run every stage from `part-05-dependency-injection/`, one at a time (they all use port 8000).
+Run every stage from `part-05-dependency-injection-stage-reference/`, one at a time (they all use port 8000).
 
 | Stage | Notes | Run it | What it adds |
 |-------|-------|--------|--------------|

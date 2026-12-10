@@ -17,7 +17,7 @@ Where each thing lives — the mental model of this part:
     FOREVER       nothing yet! Restart the server: every rate you changed is gone.
                   That's Part 06 — a real database.
 
-Run (from part-05-dependency-injection/):
+Run (from part-05-dependency-injection-stage-reference/):
     cp ../part-04-structure-and-di/.env .env  # once — it has your RATE_API_KEY
     uv run uvicorn src.main:app --reload      # → http://127.0.0.1:8000/docs
 """

@@ -1,4 +1,10 @@
-# Part 05 — dependency injection
+# Part 05 — dependency injection (stage-by-stage reference)
+
+> **Following the video? Use
+> [`../part-05-06-di-and-database-used-in-video/`](../part-05-06-di-and-database-used-in-video/)
+> instead.** That folder has the code exactly as typed in the Part 05 and Part 06
+> videos, and the next parts build on it. This folder is only a reference: the
+> same Part 05 ideas split into small stages, one idea at a time, for revision.
 
 Part 04 gave the currency API a real layout (routers, services, schemas, core),
 but every route still built what it needed itself. Part 05 wires it with
@@ -9,7 +15,7 @@ background work.
 ## How this folder is organised
 
 ```text
-part-05-dependency-injection/
+part-05-dependency-injection-stage-reference/
 ├─ stages/     the lesson, step by step — ONE new idea per stage
 └─ src/        the finished app — all the stages combined into the final result
 ```
@@ -29,7 +35,7 @@ part-05-dependency-injection/
 ## Setup (packages are already installed by `uv sync` in `fastapi-code/`)
 
 ```bash
-cd part-05-dependency-injection
+cd part-05-dependency-injection-stage-reference
 cp ../part-04-structure-and-di/.env .env   # reuse Part 04's .env — it has your real key
 # or:  cp .env.example .env                # then paste your key into RATE_API_KEY
 ```
