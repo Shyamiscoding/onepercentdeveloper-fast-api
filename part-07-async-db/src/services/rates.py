@@ -14,9 +14,10 @@ from sqlalchemy.orm import Session
 from ..models import Rate
 
 
-def all_rates(session: Session) -> dict[str, float]:
-    rows = session.scalars(select(Rate)).all()
-    return {r.code: r.inr_per_unit for r in rows}
+def list_rates(session: Session, limit: int, offset: int) -> list[Rate]:
+    """One page, cut by the DATABASE — not by Python."""
+    stmt = select(Rate).order_by(Rate.code).limit(limit).offset(offset)
+    return list(session.scalars(stmt).all())  # scalars() -> Rate objects
 
 
 def get_rate(session: Session, code: str) -> float | None:

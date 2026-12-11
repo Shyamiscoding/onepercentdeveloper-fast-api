@@ -58,10 +58,9 @@ async def live_rate(to: Currency = Currency.usd):
 
 
 @router.get("", tags=["CRUD operations"])  # GET /rates
-def list_rates(session: SessionDep, bg: BackgroundTasks):
-    rates = rate_service.all_rates(session)
-    bg.add_task(rate_service.log_hit, len(rates))
-    return rates
+def list_rates(session: SessionDep, page: PageParams):
+    rows = rate_service.list_rates(session, page["limit"], page["offset"])
+    return {"items": {r.code: r.inr_per_unit for r in rows}, **page}
 
 
 @router.get("/{code}", tags=["CRUD operations"])
