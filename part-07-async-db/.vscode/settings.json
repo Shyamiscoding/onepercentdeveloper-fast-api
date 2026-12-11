@@ -1,0 +1,12 @@
+{
+  "python.defaultInterpreterPath": "/Users/shyamkumarps/Documents/Python-tutorial-onepercent/fastapi-onepercent/fastapi-code/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "[python]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    }
+  }
+}
