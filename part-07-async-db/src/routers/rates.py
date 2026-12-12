@@ -1,7 +1,9 @@
 """/rates — Part 03's CRUD and live rate, now THIN: read the request, call a service, return."""
 
+from typing import Annotated, Literal
+
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
 from ..core.config import Settings, get_settings
 from ..core.deps import HttpClientDep, PageParams, ProviderDep, SessionDep, require_api_key
@@ -57,10 +59,19 @@ async def live_rate(to: Currency = Currency.usd):
     return {"to": to.value, "inr_per_unit": round(rates[to.value], 2), "source": "live"}
 
 
-@router.get("", tags=["CRUD operations"])  # GET /rates
-def list_rates(session: SessionDep, page: PageParams):
-    rows = rate_service.list_rates(session, page["limit"], page["offset"])
-    return {"items": {r.code: r.inr_per_unit for r in rows}, **page}
+@router.get("", response_model=RatePage, tags=["CRUD operations"])  # GET /rates
+def list_rates(
+    session: SessionDep,
+    page: PageParams,
+    min_rate: Annotated[float, Query(ge=0)] = 0,
+    q: str | None = None,
+    sort: Literal["code", "rate"] = "code",
+    desc: bool = False,
+):
+    rows, total = rate_service.list_rates(
+        session, page["limit"], page["offset"], min_rate, q, sort, desc
+    )
+    return RatePage(items=rows, total=total, **page)
 
 
 @router.get("/{code}", tags=["CRUD operations"])

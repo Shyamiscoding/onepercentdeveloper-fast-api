@@ -59,6 +59,8 @@ class ConversionResult(BaseModel):
 
 
 class RatePublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)  # read straight from a Rate row
+
     code: str
     inr_per_unit: float
 

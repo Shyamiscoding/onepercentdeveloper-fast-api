@@ -8,16 +8,33 @@ so you can call and test it from anywhere (a script, a test, a CLI).
 import asyncio
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import Rate
 
+# the ONLY columns a client may sort by — never pass their text to order_by
+SORTABLE = {"code": Rate.code, "rate": Rate.inr_per_unit}
 
-def list_rates(session: Session, limit: int, offset: int) -> list[Rate]:
-    """One page, cut by the DATABASE — not by Python."""
-    stmt = select(Rate).order_by(Rate.code).limit(limit).offset(offset)
-    return list(session.scalars(stmt).all())  # scalars() -> Rate objects
+
+def list_rates(
+    session: Session,
+    limit: int,
+    offset: int,
+    min_rate: float = 0,
+    q: str | None = None,
+    sort: str = "code",
+    desc: bool = False,
+) -> tuple[list[Rate], int]:
+    conds = [Rate.inr_per_unit >= min_rate]
+    if q:
+        conds.append(Rate.code.ilike(f"%{q}%"))
+    column = SORTABLE[sort]
+    order = column.desc() if desc else column
+    stmt = select(Rate).where(*conds).order_by(order, Rate.code).limit(limit).offset(offset)
+    rows = list(session.scalars(stmt).all())
+    total = session.scalar(select(func.count()).select_from(Rate).where(*conds))
+    return rows, total
 
 
 def get_rate(session: Session, code: str) -> float | None:
