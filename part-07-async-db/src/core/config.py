@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     debug: bool = False
     rate_api_url: str = "https://openexchangerates.org"
     rate_api_key: str  # required — a missing key fails fast at startup
-    admin_api_key: str = "secret"  # from .env; the real login arrives in Part 07
+    admin_api_key: str = "secret"  # from .env; the real login arrives in Part 08
+    database_url: str = "sqlite+aiosqlite:///rates.db"  # the DRIVER is in the URL
 
 
 @lru_cache

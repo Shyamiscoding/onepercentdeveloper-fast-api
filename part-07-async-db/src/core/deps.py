@@ -2,7 +2,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, Header, HTTPException, Query, Request, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..services.rate_provider import RateProvider
 from .config import Settings, get_settings
@@ -58,4 +58,4 @@ def get_http_client(request: Request) -> httpx.AsyncClient:
 
 HttpClientDep = Annotated[httpx.AsyncClient, Depends(get_http_client)]
 
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]

@@ -1,29 +1,31 @@
 import json
 from pathlib import Path
 
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from ..models import Base, Rate
+from .config import settings
 
-engine = create_engine(
-    "sqlite:///rates.db",
-    echo=True,
-    connect_args={"check_same_thread": False},
-)
+# the URL picks the DRIVER: sqlite+aiosqlite today, postgresql+asyncpg later — same code
+engine = create_async_engine(settings.database_url, echo=True)
+
+# expire_on_commit=False: objects stay readable AFTER commit (no hidden reload in async)
+AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 SEED_FILE = Path(__file__).resolve().parents[2] / "data.json"
 
 
-def init_db() -> None:
-    Base.metadata.create_all(engine)  # was SQLModel.metadata.create_all(engine)
-    with Session(engine) as session:
-        if session.scalars(select(Rate)).first() is None:  # was session.exec(select(Rate))
+async def init_db() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)  # create_all is sync -> run_sync
+    async with AsyncSessionLocal() as session:
+        if (await session.scalars(select(Rate))).first() is None:
             seed = json.loads(SEED_FILE.read_text())
             session.add_all(Rate(code=c, inr_per_unit=v) for c, v in seed.items())
-            session.commit()
+            await session.commit()
 
 
-def get_session():
-    with Session(engine) as session:
+async def get_session():
+    async with AsyncSessionLocal() as session:
         yield session

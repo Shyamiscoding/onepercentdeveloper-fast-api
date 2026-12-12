@@ -9,7 +9,7 @@ import asyncio
 from decimal import Decimal
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import Rate
 
@@ -17,8 +17,8 @@ from ..models import Rate
 SORTABLE = {"code": Rate.code, "rate": Rate.inr_per_unit}
 
 
-def list_rates(
-    session: Session,
+async def list_rates(
+    session: AsyncSession,
     limit: int,
     offset: int,
     min_rate: float = 0,
@@ -32,37 +32,37 @@ def list_rates(
     column = SORTABLE[sort]
     order = column.desc() if desc else column
     stmt = select(Rate).where(*conds).order_by(order, Rate.code).limit(limit).offset(offset)
-    rows = list(session.scalars(stmt).all())
-    total = session.scalar(select(func.count()).select_from(Rate).where(*conds))
+    rows = list((await session.scalars(stmt)).all())  # await the query, THEN .all()
+    total = await session.scalar(select(func.count()).select_from(Rate).where(*conds))
     return rows, total
 
 
-def get_rate(session: Session, code: str) -> float | None:
-    row = session.get(Rate, code.upper())
+async def get_rate(session: AsyncSession, code: str) -> float | None:
+    row = await session.get(Rate, code.upper())
     return row.inr_per_unit if row else None
 
 
-def set_rate(session: Session, code: str, inr_per_unit: float) -> None:
-    row = session.get(Rate, code.upper())
+async def set_rate(session: AsyncSession, code: str, inr_per_unit: float) -> None:
+    row = await session.get(Rate, code.upper())
     if row is None:
         row = Rate(code=code.upper(), inr_per_unit=inr_per_unit)  # insert
     else:
         row.inr_per_unit = inr_per_unit  # update
-    session.add(row)
-    session.commit()
+    session.add(row)  # add() only remembers the change — no I/O, so no await
+    await session.commit()
 
 
-def delete_rate(session: Session, code: str) -> bool:
-    row = session.get(Rate, code.upper())
+async def delete_rate(session: AsyncSession, code: str) -> bool:
+    row = await session.get(Rate, code.upper())
     if row is None:
         return False
-    session.delete(row)
-    session.commit()
+    await session.delete(row)
+    await session.commit()
     return True
 
 
-def convert(session: Session, amount_inr: float, to: str) -> Decimal:
-    row = session.get(Rate, to.upper())
+async def convert(session: AsyncSession, amount_inr: float, to: str) -> Decimal:
+    row = await session.get(Rate, to.upper())
     if row is None:
         raise KeyError(to)
     return (Decimal(str(amount_inr)) / Decimal(str(row.inr_per_unit))).quantize(Decimal("0.01"))

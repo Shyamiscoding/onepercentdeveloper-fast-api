@@ -60,7 +60,7 @@ async def live_rate(to: Currency = Currency.usd):
 
 
 @router.get("", response_model=RatePage, tags=["CRUD operations"])  # GET /rates
-def list_rates(
+async def list_rates(
     session: SessionDep,
     page: PageParams,
     min_rate: Annotated[float, Query(ge=0)] = 0,
@@ -68,35 +68,35 @@ def list_rates(
     sort: Literal["code", "rate"] = "code",
     desc: bool = False,
 ):
-    rows, total = rate_service.list_rates(
+    rows, total = await rate_service.list_rates(
         session, page["limit"], page["offset"], min_rate, q, sort, desc
     )
     return RatePage(items=rows, total=total, **page)
 
 
 @router.get("/{code}", tags=["CRUD operations"])
-def get_rate(session: SessionDep, code: str):
-    rate = rate_service.get_rate(session, code)
+async def get_rate(session: SessionDep, code: str):
+    rate = await rate_service.get_rate(session, code)
     if rate is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
     return {"code": code.upper(), "inr_per_unit": rate}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, tags=["CRUD operations"])
-def create_rate(session: SessionDep, rate: RateIn):
-    rate_service.set_rate(session, rate.code, rate.inr_per_unit)
+async def create_rate(session: SessionDep, rate: RateIn):
+    await rate_service.set_rate(session, rate.code, rate.inr_per_unit)
     return rate
 
 
 @router.put("/{code}", tags=["CRUD operations"])
-def update_rate(session: SessionDep, code: str, rate: RateIn):
-    if rate_service.get_rate(session, code) is None:
+async def update_rate(session: SessionDep, code: str, rate: RateIn):
+    if await rate_service.get_rate(session, code) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
-    rate_service.set_rate(session, code, rate.inr_per_unit)
+    await rate_service.set_rate(session, code, rate.inr_per_unit)
     return rate
 
 
 @router.delete("/{code}", status_code=status.HTTP_204_NO_CONTENT, tags=["CRUD operations"])
-def delete_rate(session: SessionDep, code: str):
-    if not rate_service.delete_rate(session, code):
+async def delete_rate(session: SessionDep, code: str):
+    if not await rate_service.delete_rate(session, code):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "rate not found")
