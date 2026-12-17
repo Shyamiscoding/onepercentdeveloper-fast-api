@@ -26,14 +26,24 @@ async def list_rates(
     sort: str = "code",
     desc: bool = False,
 ) -> tuple[list[Rate], int]:
-    conds = [Rate.inr_per_unit >= min_rate]
+    # fmt: off
+    conds = [Rate.inr_per_unit >= min_rate]             # 1. filter by min rate
     if q:
-        conds.append(Rate.code.ilike(f"%{q}%"))
-    column = SORTABLE[sort]
-    order = column.desc() if desc else column
-    stmt = select(Rate).where(*conds).order_by(order, Rate.code).limit(limit).offset(offset)
-    rows = list((await session.scalars(stmt)).all())  # await the query, THEN .all()
-    total = await session.scalar(select(func.count()).select_from(Rate).where(*conds))
+        conds.append(Rate.code.ilike(f"%{q}%"))         # 2. search by code (ignores case)
+    column = SORTABLE[sort]                             # 3. safe sort column
+    order = column.desc() if desc else column           # 4. sort direction
+    stmt = (
+        select(Rate)                                    # 5. what back: Rate objects
+        .where(*conds)                                  # 6. apply all filters
+        .order_by(order, Rate.code)                     # 7. sort, code as tie-breaker
+        .limit(limit)                                   # 8. page size
+        .offset(offset)                                 # 9. skip earlier pages
+    )
+    rows = list((await session.scalars(stmt)).all())    # 10. run the query
+    total = await session.scalar(                       # 11. total, same filters
+        select(func.count()).select_from(Rate).where(*conds)
+    )
+    # fmt: on
     return rows, total
 
 

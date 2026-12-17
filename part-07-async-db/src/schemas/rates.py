@@ -59,7 +59,9 @@ class ConversionResult(BaseModel):
 
 
 class RatePublic(BaseModel):
-    model_config = ConfigDict(from_attributes=True)  # read straight from a Rate row
+    # Pydantic reads dicts by default; from_attributes lets it read objects too (row.code),
+    # so RatePage(items=rows) can take Rate rows straight from the DB
+    model_config = ConfigDict(from_attributes=True)
 
     code: str
     inr_per_unit: float
